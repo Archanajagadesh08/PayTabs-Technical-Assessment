@@ -1,0 +1,14 @@
+Observed UFW configuration (Ubuntu WSL 2 lab)
+
+Status: active
+Default incoming: deny
+Default outgoing: allow
+Allowed inbound TCP ports:
+  22/tcp  SSH
+  80/tcp  HTTP
+  443/tcp HTTPS (firewall allow rule only; HTTPS/TLS service not configured)
+
+Node Exporter listens on port 9100 for local metrics checks. Port 9100 was not added to the UFW inbound allow-list.
+
+Verify with:
+  sudo ufw status verbose

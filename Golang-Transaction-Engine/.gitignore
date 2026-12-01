@@ -1,27 +1,13 @@
-@"
-# Go
+# Go build files
 *.exe
 *.test
 /vendor/
-
-# Java
-target/
-*.class
-
-# Node
-node_modules/
-dist/
-
-# Environment secrets
-.env
-.env.*
-!.env.example
 
 # IDE
 .vscode/
 .idea/
 
-# OS
-.DS_Store
-Thumbs.db
-"@ | Set-Content .gitignore
+# Environment secrets
+.env
+.env.*
+!.env.example

@@ -1,0 +1,19 @@
+flowchart TB
+    U[User / Browser / curl]
+    W[Windows host with WSL 2]
+    L[Ubuntu 24.04.5 lab environment]
+    H[Nginx host service :80]
+    S[Static website: /var/www/paytabs-site]
+    E[Node Exporter :9100]
+    M[CPU, memory, filesystem, network and uptime metrics]
+    D[Docker Desktop Engine]
+    C[Nginx container :80]
+
+    U -->|http://localhost or paytabs.local :80| W
+    W --> L
+    L --> H
+    H --> S
+    U -->|http://localhost:8080| D
+    D -->|8080:80 port mapping| C
+    L --> E
+    E --> M
