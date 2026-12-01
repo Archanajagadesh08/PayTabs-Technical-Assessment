@@ -1,0 +1,12 @@
+flowchart TD
+    U[Customer or Super Admin UI] --> A[React Frontend]
+    A -->|HTTP Basic + REST| G[System 1: Transaction Gateway]
+    G -->|Card number must start with 4| C[System 2: Core Banking Service]
+    C --> V[Card lookup and SHA-256 PIN verification]
+    V --> B[Balance check and debit/credit]
+    B --> H[(H2 in-memory database)]
+    H --> L[Transaction ledger]
+    A -->|Admin role| AD[GET /api/admin/transactions]
+    A -->|Customer role| CU[GET /api/customer/dashboard]
+    A -->|Customer top-up| CT[POST /api/customer/topup]
+    CT --> G
