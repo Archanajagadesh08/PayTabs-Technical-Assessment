@@ -1,0 +1,135 @@
+{
+  "info": {
+    "name": "PayTabs Java Banking POC",
+    "description": "API examples for the two-system banking proof of concept. Set the collection variables before use. Demo credentials are for local assessment use only.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "basic",
+    "basic": [
+      { "key": "username", "value": "{{adminUsername}}", "type": "string" },
+      { "key": "password", "value": "{{adminPassword}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8081" },
+    { "key": "adminUsername", "value": "admin" },
+    { "key": "adminPassword", "value": "Admin@12345" },
+    { "key": "customerUsername", "value": "customer" },
+    { "key": "customerPassword", "value": "Customer@12345" },
+    { "key": "cardNumber", "value": "4123456789012345" },
+    { "key": "cardPin", "value": "1234" }
+  ],
+  "item": [
+    {
+      "name": "System 1 - Transaction Gateway",
+      "item": [
+        {
+          "name": "Successful withdrawal",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"card_number\": \"{{cardNumber}}\",\n  \"pin\": \"{{cardPin}}\",\n  \"amount\": 100,\n  \"type\": \"withdraw\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/transaction"
+          }
+        },
+        {
+          "name": "Successful top-up",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"card_number\": \"{{cardNumber}}\",\n  \"pin\": \"{{cardPin}}\",\n  \"amount\": 250,\n  \"type\": \"topup\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/transaction"
+          }
+        },
+        {
+          "name": "Invalid PIN (expected 06)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"card_number\": \"{{cardNumber}}\",\n  \"pin\": \"9999\",\n  \"amount\": 10,\n  \"type\": \"withdraw\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/transaction"
+          }
+        },
+        {
+          "name": "Invalid card (expected 05)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"card_number\": \"4000000000000002\",\n  \"pin\": \"1234\",\n  \"amount\": 10,\n  \"type\": \"withdraw\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/transaction"
+          }
+        },
+        {
+          "name": "Insufficient balance (expected 51)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"card_number\": \"{{cardNumber}}\",\n  \"pin\": \"{{cardPin}}\",\n  \"amount\": 999999,\n  \"type\": \"withdraw\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/transaction"
+          }
+        },
+        {
+          "name": "Unsupported card range (expected 62)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"card_number\": \"5123456789012345\",\n  \"pin\": \"1234\",\n  \"amount\": 10,\n  \"type\": \"withdraw\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/transaction"
+          }
+        }
+      ]
+    },
+    {
+      "name": "System 2 - Core Banking and Role APIs",
+      "item": [
+        {
+          "name": "Direct core processing top-up",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"card_number\": \"{{cardNumber}}\",\n  \"pin\": \"{{cardPin}}\",\n  \"amount\": 25,\n  \"type\": \"topup\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/process"
+          }
+        },
+        {
+          "name": "Super Admin - all transactions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/transactions"
+          }
+        },
+        {
+          "name": "Customer - dashboard",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{customerUsername}}", "type": "string" },
+                { "key": "password", "value": "{{customerPassword}}", "type": "string" }
+              ]
+            },
+            "url": "{{baseUrl}}/api/customer/dashboard"
+          }
+        },
+        {
+          "name": "Customer - top-up",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{customerUsername}}", "type": "string" },
+                { "key": "password", "value": "{{customerPassword}}", "type": "string" }
+              ]
+            },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"amount\": 100,\n  \"pin\": \"{{cardPin}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/customer/topup"
+          }
+        }
+      ]
+    }
+  ]
+}

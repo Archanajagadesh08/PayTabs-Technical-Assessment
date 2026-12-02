@@ -1,14 +1,23 @@
 package com.paytabs.backend;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "bank_cards")
 public class Card {
+    /** Keyed HMAC fingerprint used as the stable primary key; it is not the card number. */
     @Id
-    @Column(name = "card_number", length = 32, nullable = false, updatable = false)
-    private String cardNumber;
+    @Column(name = "card_fingerprint", length = 64, nullable = false, updatable = false)
+    private String cardFingerprint;
+
+    /** AES-256-GCM ciphertext containing the card number. */
+    @Column(name = "encrypted_card_number", nullable = false, length = 512, updatable = false)
+    private String encryptedCardNumber;
 
     @Column(name = "card_holder", nullable = false, length = 120)
     private String cardHolder;
@@ -28,16 +37,18 @@ public class Card {
 
     protected Card() {}
 
-    public Card(String cardNumber, String cardHolder, String pinHash,
-                BigDecimal balance, String status) {
-        this.cardNumber = cardNumber;
+    public Card(String cardFingerprint, String encryptedCardNumber, String cardHolder,
+                String pinHash, BigDecimal balance, String status) {
+        this.cardFingerprint = cardFingerprint;
+        this.encryptedCardNumber = encryptedCardNumber;
         this.cardHolder = cardHolder;
         this.pinHash = pinHash;
         this.balance = balance;
         this.status = status;
     }
 
-    public String getCardNumber() { return cardNumber; }
+    public String getCardFingerprint() { return cardFingerprint; }
+    public String getEncryptedCardNumber() { return encryptedCardNumber; }
     public String getCardHolder() { return cardHolder; }
     public String getPinHash() { return pinHash; }
     public BigDecimal getBalance() { return balance; }

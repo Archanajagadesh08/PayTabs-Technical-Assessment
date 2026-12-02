@@ -13,29 +13,21 @@ The application simulates a payment switch authorization system that processes c
 - Backend: Go standard library (net/http)
 - Storage: In-memory HashMap
 - Security: SHA-256 PIN hashing
-- API Testing: PowerShell / cURL
+- API Testing: cURL / Postman / PowerShell
 - Testing: Go testing package
 
 ## 3. Project Structure
 
 ```text
 Golang-Transaction-Engine/
-│
 ├── main.go
 ├── go.mod
+├── README.md
 ├── handlers/
-│   ├── card.go
-│   └── transaction.go
 ├── models/
-│   ├── card.go
-│   └── transaction.go
 ├── services/
-│   ├── card_service.go
-│   ├── transaction_service.go
-│   └── transaction_service_test.go
 ├── storage/
-│   └── memory.go
-└── README.md
+└── postman/
 ```
 
 ## 4. Features
@@ -83,14 +75,12 @@ go version
 ### Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/Archanajagadesh08/PayTabs-Technical-Assessment.git
+cd PayTabs-Technical-Assessment/Golang-Transaction-Engine
 ```
 
 Navigate into the project:
 
-```bash
-cd Golang-Transaction-Engine
-```
 
 ### Initialize dependencies
 
@@ -113,6 +103,8 @@ http://localhost:8080
 ```
 
 ## 8. API Documentation
+
+Base URL: `http://localhost:8080`
 
 ### A. Process Transaction
 
@@ -177,6 +169,74 @@ Example:
 GET /api/card/transactions/4123456789012345
 ```
 
+### D. cURL Examples
+
+The following examples use `curl`. On Windows PowerShell, call `curl.exe` to use the native cURL executable rather than the `Invoke-WebRequest` alias.
+
+Successful withdrawal:
+
+```bash
+curl -X POST http://localhost:8080/api/transaction \
+  -H "Content-Type: application/json" \
+  -d '{"cardNumber":"4123456789012345","pin":"1234","type":"withdraw","amount":200}'
+```
+
+Successful top-up:
+
+```bash
+curl -X POST http://localhost:8080/api/transaction \
+  -H "Content-Type: application/json" \
+  -d '{"cardNumber":"4123456789012345","pin":"1234","type":"topup","amount":500}'
+```
+
+Invalid PIN (response code `06`):
+
+```bash
+curl -X POST http://localhost:8080/api/transaction \
+  -H "Content-Type: application/json" \
+  -d '{"cardNumber":"4123456789012345","pin":"9999","type":"withdraw","amount":100}'
+```
+
+Invalid card (response code `05`):
+
+```bash
+curl -X POST http://localhost:8080/api/transaction \
+  -H "Content-Type: application/json" \
+  -d '{"cardNumber":"4999999999999999","pin":"1234","type":"withdraw","amount":100}'
+```
+
+Insufficient balance (response code `99`):
+
+```bash
+curl -X POST http://localhost:8080/api/transaction \
+  -H "Content-Type: application/json" \
+  -d '{"cardNumber":"4123456789012345","pin":"1234","type":"withdraw","amount":99999}'
+```
+
+Invalid amount or transaction type (response code `12`):
+
+```bash
+curl -X POST http://localhost:8080/api/transaction \
+  -H "Content-Type: application/json" \
+  -d '{"cardNumber":"4123456789012345","pin":"1234","type":"transfer","amount":100}'
+```
+
+Get balance:
+
+```bash
+curl http://localhost:8080/api/card/balance/4123456789012345
+```
+
+Get transaction history:
+
+```bash
+curl http://localhost:8080/api/card/transactions/4123456789012345
+```
+
+### E. Postman
+
+Import `postman/PayTabs-Transaction-Engine.postman_collection.json` into Postman. The collection contains requests for successful withdrawal and top-up, invalid PIN, invalid card, insufficient balance, invalid transaction details, balance lookup, and transaction history. Set the `baseUrl` collection variable to `http://localhost:8080` when running locally.
+
 ## 9. Response Codes
 
 | Response Code | Description |
@@ -221,13 +281,13 @@ go vet ./...
 
 The automated test suite covers:
 
-- Successful withdrawal.
-- Successful top-up.
-- Invalid PIN.
-- Insufficient balance.
-- Invalid card.
-- Invalid transaction type.
-- Blocked card.
+- Successful withdrawal and top-up.
+- A withdrawal that reduces the balance to exactly zero (the JSON response must still include `balance: 0`).
+- Invalid PIN, invalid card, and blocked card.
+- Insufficient balance without changing the stored balance.
+- Missing required fields, invalid amount, and invalid transaction type (response code `12`).
+- Rejection of malformed or trailing JSON values.
+- Recording of failed transaction attempts.
 
 ## 12. Storage Information
 

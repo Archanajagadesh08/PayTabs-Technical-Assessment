@@ -42,10 +42,7 @@ func main() {
 	}
 
 	// Initialize handlers.
-	transactionHandler := handlers.NewTransactionHandler(
-		transactionService,
-		store,
-	)
+	transactionHandler := handlers.NewTransactionHandler(transactionService)
 
 	cardHandler := handlers.NewCardHandler(store)
 

@@ -253,6 +253,27 @@ Validated deployment details:
 - Container logs: Nginx startup messages and an HTTP `200` request were present
 
 The Docker group grants privileges effectively equivalent to root access on the Docker host. Add users to this group only when they are trusted administrators.
+### Docker Concepts
+
+**1. Docker Image**
+
+An image is a read-only template containing the application, required dependencies and configuration. The `nginx:latest` image provides the Nginx web server and its default configuration.
+
+**2. Docker Container**
+
+A container is a running instance of a Docker image. In this project, the container named `nginx` runs the Nginx web server in an isolated environment.
+
+**3. Port Mapping**
+
+The command `-p 8080:80` maps port 8080 on the host machine to port 80 inside the container. Users access the containerized website through `http://localhost:8080`.
+
+**4. Container Logs**
+
+Docker captures the container's standard output and error streams. The command `docker logs nginx` displays the container logs, which help troubleshoot startup and application issues.
+
+**5. Restart Policies**
+
+The `unless-stopped` restart policy automatically restarts the container when it stops unexpectedly or Docker restarts, unless the container was explicitly stopped by the user.
 
 ## 5. Troubleshooting demonstration
 
@@ -315,4 +336,4 @@ DevOps-Infrastructure/
     └── README.md
 ```
 
-Add your own terminal and browser screenshots to `screenshots/` before final submission. Do not include private SSH keys, passwords, tokens or other secrets.
+Screenshots in this folder document the implementation and validation of the DevOps project. Do not include private SSH keys, passwords, tokens or other secrets.

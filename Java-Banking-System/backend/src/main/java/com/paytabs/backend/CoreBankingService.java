@@ -13,10 +13,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class CoreBankingService {
     private final CardRepository cardRepository;
     private final TransactionRepository transactionRepository;
+    private final CardNumberCrypto cardNumberCrypto;
 
-    public CoreBankingService(CardRepository cardRepository, TransactionRepository transactionRepository) {
+    public CoreBankingService(CardRepository cardRepository, TransactionRepository transactionRepository,
+                              CardNumberCrypto cardNumberCrypto) {
         this.cardRepository = cardRepository;
         this.transactionRepository = transactionRepository;
+        this.cardNumberCrypto = cardNumberCrypto;
     }
 
     @Transactional
@@ -29,7 +32,8 @@ public class CoreBankingService {
             return decline(request, null, "12", "Amount must be greater than zero");
         }
 
-        Card card = cardRepository.findByCardNumberForUpdate(request.cardNumber()).orElse(null);
+        String cardFingerprint = cardNumberCrypto.fingerprint(request.cardNumber());
+        Card card = cardRepository.findByCardFingerprintForUpdate(cardFingerprint).orElse(null);
         if (card == null) return decline(request, null, "05", "Invalid card");
         if (!"ACTIVE".equalsIgnoreCase(card.getStatus())) {
             return decline(request, card, "05", "Card is not active");
@@ -60,28 +64,36 @@ public class CoreBankingService {
         BigDecimal amount = request.amount() == null ? BigDecimal.ZERO : request.amount();
         String id = newTransactionId();
         LocalDateTime now = LocalDateTime.now();
-        transactionRepository.save(new BankTransaction(id, safeCard(request.cardNumber()), type, amount,
+        String cardNumber = request.cardNumber();
+        String fingerprint = hasCardNumber(cardNumber) ? cardNumberCrypto.fingerprint(cardNumber) : null;
+        String maskedCardNumber = cardNumberCrypto.mask(cardNumber);
+        transactionRepository.save(new BankTransaction(id, fingerprint, maskedCardNumber, type, amount,
                 "DECLINED", code, message, now));
-        return new TransactionResponse(false, code, message, id, safeCard(request.cardNumber()),
-                type, amount, card == null ? null : card.getBalance(), "DECLINED", now);
+        BigDecimal currentBalance = card == null ? null : card.getBalance();
+        return new TransactionResponse(false, code, message, id, maskedCardNumber,
+                type, amount, currentBalance, "DECLINED", now);
     }
 
     private TransactionResponse approve(TransactionRequest request, String type, BigDecimal amount, BigDecimal balance) {
         String id = newTransactionId();
         LocalDateTime now = LocalDateTime.now();
-        transactionRepository.save(new BankTransaction(id, request.cardNumber(), type, amount,
+        String fingerprint = cardNumberCrypto.fingerprint(request.cardNumber());
+        String maskedCardNumber = cardNumberCrypto.mask(request.cardNumber());
+        transactionRepository.save(new BankTransaction(id, fingerprint, maskedCardNumber, type, amount,
                 "APPROVED", "00", "Transaction approved", now));
-        return new TransactionResponse(true, "00", "Transaction approved", id, request.cardNumber(),
+        return new TransactionResponse(true, "00", "Transaction approved", id, maskedCardNumber,
                 type, amount, balance, "APPROVED", now);
     }
 
     private String newTransactionId() {
         return "TXN-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase(Locale.ROOT);
     }
+
     private String normalizeType(String type) {
         return type == null ? "unknown" : type.trim().toLowerCase(Locale.ROOT);
     }
-    private String safeCard(String cardNumber) {
-        return cardNumber == null ? "unknown" : cardNumber;
+
+    private boolean hasCardNumber(String cardNumber) {
+        return cardNumber != null && !cardNumber.isBlank();
     }
 }
