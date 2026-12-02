@@ -1,3 +1,3 @@
 module paytabs-transaction-engine
 
-go 1.27.4
+go 1.22.0

@@ -9,4 +9,5 @@ type Transaction struct {
 	Amount        float64   `json:"amount"`
 	Status        string    `json:"status"`
 	Timestamp     time.Time `json:"timestamp"`
+	Balance       float64   `json:"-"` // Balance at approval time; not part of transaction-history JSON.
 }

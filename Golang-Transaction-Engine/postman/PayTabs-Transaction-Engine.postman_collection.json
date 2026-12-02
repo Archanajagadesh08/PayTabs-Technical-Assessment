@@ -1,0 +1,76 @@
+{
+  "info": {
+    "name": "PayTabs Transaction Processing Engine",
+    "description": "API checks for successful and declined transactions, card balance, and transaction history.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "cardNumber", "value": "4123456789012345" },
+    { "key": "pin", "value": "1234" }
+  ],
+  "item": [
+    {
+      "name": "Successful withdrawal",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"cardNumber\": \"{{cardNumber}}\",\n  \"pin\": \"{{pin}}\",\n  \"type\": \"withdraw\",\n  \"amount\": 200\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/transaction"
+      }
+    },
+    {
+      "name": "Successful top-up",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"cardNumber\": \"{{cardNumber}}\",\n  \"pin\": \"{{pin}}\",\n  \"type\": \"topup\",\n  \"amount\": 500\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/transaction"
+      }
+    },
+    {
+      "name": "Invalid PIN - expected 06",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"cardNumber\": \"{{cardNumber}}\",\n  \"pin\": \"9999\",\n  \"type\": \"withdraw\",\n  \"amount\": 100\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/transaction"
+      }
+    },
+    {
+      "name": "Invalid card - expected 05",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"cardNumber\": \"4999999999999999\",\n  \"pin\": \"{{pin}}\",\n  \"type\": \"withdraw\",\n  \"amount\": 100\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/transaction"
+      }
+    },
+    {
+      "name": "Insufficient balance - expected 99",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"cardNumber\": \"{{cardNumber}}\",\n  \"pin\": \"{{pin}}\",\n  \"type\": \"withdraw\",\n  \"amount\": 99999\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/transaction"
+      }
+    },
+    {
+      "name": "Invalid transaction type - expected 12",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"cardNumber\": \"{{cardNumber}}\",\n  \"pin\": \"{{pin}}\",\n  \"type\": \"transfer\",\n  \"amount\": 100\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/transaction"
+      }
+    },
+    {
+      "name": "Get card balance",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/card/balance/{{cardNumber}}" }
+    },
+    {
+      "name": "Get transaction history",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/card/transactions/{{cardNumber}}" }
+    }
+  ]
+}

@@ -1,16 +1,19 @@
-# Screenshot evidence checklist
+# DevOps Evidence Screenshots
 
-Save genuine screenshots of your own test results in this folder. Suggested evidence:
+The following screenshots document the implementation and validation of the PayTabs infrastructure project.
 
-1. `01-linux-users-and-groups.png` — `id adminuser` and `id appuser`.
-2. `02-ssh-hardening.png` — effective `sshd -T` settings and successful SSH key login as `adminuser`.
-3. `03-ufw-status.png` — `sudo ufw status verbose` showing TCP 22, 80 and 443.
-4. `04-nginx-website.png` — website rendered in a browser at `http://localhost` or successful `curl -I` response.
-5. `05-nginx-logs.png` — custom access log entries and error log check.
-6. `06-node-exporter-metrics.png` — metrics endpoint and systemd service metrics.
-7. `07-healthcheck.png` — output of `/usr/local/bin/healthcheck.sh`.
-8. `08-troubleshooting.png` — stopped Nginx state and recovered HTTP 200 response.
-9. `09-docker-container.png` — `docker ps`, `docker port nginx`, and `docker inspect` restart policy.
-10. `10-docker-webpage.png` — browser at `http://localhost:8080`.
+| File | Description |
+|---|---|
+| 01-linux-security.png | Linux users, SSH hardening and UFW firewall |
+| 02-nginx-website.png | Custom Nginx website |
+| 03-nginx-logs.png | Nginx access and error logs |
+| 04-node-exporter.png | Memory, filesystem, network, uptime and systemd metrics |
+| 05-troubleshooting-failure.png | Website outage investigation |
+| 06-troubleshooting-recovery.png | Nginx recovery and successful HTTP response |
+| 07-docker-deployment.png | Docker Nginx container, port mapping and restart policy |
+| 08-node-exporter-cpu.png | CPU metrics from Node Exporter |
+| 09-healthcheck-report.png | Automated server health-check output |
 
-Do not fabricate or edit terminal output. Avoid screenshots that expose passwords, private keys, tokens or unrelated personal information.
+**Environment:** Ubuntu 24.04.5 LTS on WSL 2, using Docker Desktop WSL integration.
+
+These screenshots provide evidence of the lab setup and its validation.

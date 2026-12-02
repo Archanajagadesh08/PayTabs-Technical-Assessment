@@ -15,23 +15,27 @@ public class CustomerController {
     private final CardRepository cardRepository;
     private final TransactionRepository transactionRepository;
     private final TransactionGatewayService gatewayService;
+    private final CardNumberCrypto cardNumberCrypto;
 
     public CustomerController(CardRepository cardRepository, TransactionRepository transactionRepository,
-                              TransactionGatewayService gatewayService) {
+                              TransactionGatewayService gatewayService, CardNumberCrypto cardNumberCrypto) {
         this.cardRepository = cardRepository;
         this.transactionRepository = transactionRepository;
         this.gatewayService = gatewayService;
+        this.cardNumberCrypto = cardNumberCrypto;
     }
 
     @GetMapping("/dashboard")
     public CustomerDashboardResponse dashboard(Principal principal) {
         requireDemoCustomer(principal);
-        Card card = cardRepository.findById(CUSTOMER_CARD_NUMBER)
+        String cardFingerprint = cardNumberCrypto.fingerprint(CUSTOMER_CARD_NUMBER);
+        Card card = cardRepository.findById(cardFingerprint)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer card not found"));
         List<TransactionView> history = transactionRepository
-                .findByCardNumberOrderByCreatedAtDesc(CUSTOMER_CARD_NUMBER)
+                .findByCardFingerprintOrderByCreatedAtDesc(cardFingerprint)
                 .stream().map(TransactionView::from).toList();
-        return new CustomerDashboardResponse(card.getCardNumber(), card.getCardHolder(),
+        String plainCardNumber = cardNumberCrypto.decrypt(card.getEncryptedCardNumber());
+        return new CustomerDashboardResponse(cardNumberCrypto.mask(plainCardNumber), card.getCardHolder(),
                 card.getBalance(), card.getStatus(), history);
     }
 

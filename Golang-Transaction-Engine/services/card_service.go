@@ -2,6 +2,7 @@ package services
 
 import (
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"errors"
 	"strings"
@@ -18,6 +19,7 @@ func NewCardService(store *storage.MemoryStore) *CardService {
 	return &CardService{store: store}
 }
 
+// HashPIN returns the SHA-256 hexadecimal digest required by the assessment.
 func HashPIN(pin string) string {
 	hash := sha256.Sum256([]byte(pin))
 	return hex.EncodeToString(hash[:])
@@ -29,9 +31,9 @@ func (s *CardService) AddCard(
 	pin string,
 	balance float64,
 ) error {
-
-	if strings.TrimSpace(cardNumber) == "" || pin == "" {
-		return errors.New("card number and PIN are required")
+	cardNumber = strings.TrimSpace(cardNumber)
+	if cardNumber == "" || strings.TrimSpace(pin) == "" {
+		return ErrRequiredFields
 	}
 
 	if strings.TrimSpace(cardHolder) == "" {
@@ -65,13 +67,12 @@ func (s *CardService) ValidateCard(cardNumber string) error {
 	defer s.store.Mu.RUnlock()
 
 	card, exists := s.store.Cards[cardNumber]
-
 	if !exists {
-		return errors.New("invalid card")
+		return ErrInvalidCard
 	}
 
 	if card.Status != "ACTIVE" {
-		return errors.New("card is blocked")
+		return ErrCardBlocked
 	}
 
 	return nil
@@ -82,13 +83,13 @@ func (s *CardService) VerifyPIN(cardNumber string, pin string) error {
 	defer s.store.Mu.RUnlock()
 
 	card, exists := s.store.Cards[cardNumber]
-
 	if !exists {
-		return errors.New("invalid card")
+		return ErrInvalidCard
 	}
 
-	if HashPIN(pin) != card.PINHash {
-		return errors.New("invalid PIN")
+	providedHash := HashPIN(pin)
+	if subtle.ConstantTimeCompare([]byte(providedHash), []byte(card.PINHash)) != 1 {
+		return ErrInvalidPIN
 	}
 
 	return nil

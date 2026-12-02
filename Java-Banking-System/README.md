@@ -33,7 +33,24 @@ These credentials are for the local demonstration only. Change them before any n
 | `4123456789012345` | Olivia Carter | `1234` | 1500.00 |
 | `4123456789012346` | Ethan Davis | `5678` | 850.00 |
 
-PINs are SHA-256 hashed before storage. Plaintext PINs are not stored in the database or transaction ledger. SHA-256 is used because the assessment explicitly requires it; a real payment system needs payment-industry-approved PIN handling and HSM-backed controls.
+PINs are SHA-256 hashed before storage. Plaintext PINs are not stored in the database or transaction ledger. Card numbers are encrypted at rest with AES-256-GCM; a keyed HMAC-SHA256 fingerprint is used for lookup, and the transaction ledger/API display only masked card numbers. SHA-256 is used because the assessment explicitly requires it; a real payment system needs payment-industry-approved PIN handling and HSM-backed controls.
+
+## Card-number encryption keys (PowerShell)
+
+The backend requires two independent, Base64-encoded 32-byte keys. Generate them in the same PowerShell window used to start Spring Boot. Do not commit these keys or share them.
+
+```powershell
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$aesKey = New-Object byte[] 32
+$hmacKey = New-Object byte[] 32
+$rng.GetBytes($aesKey)
+$rng.GetBytes($hmacKey)
+$env:CARD_ENCRYPTION_KEY = [Convert]::ToBase64String($aesKey)
+$env:CARD_LOOKUP_KEY = [Convert]::ToBase64String($hmacKey)
+$rng.Dispose()
+```
+
+For a local demo, generate fresh keys before each start. The H2 database is in memory and resets on restart. A persistent database must reuse the same securely managed keys; losing the keys makes encrypted card numbers unreadable.
 
 ## Run the backend (PowerShell)
 
@@ -43,11 +60,11 @@ cd Java-Banking-System\backend
 .\mvnw.cmd spring-boot:run
 ```
 
-Backend URL: `http://localhost:8080`  
-Health endpoint: `GET http://localhost:8080/api/health`
+- **Backend URL:** `http://localhost:8081`
+- **Health endpoint:** `GET http://localhost:8081/api/health`
 
-H2 console (development only): `http://localhost:8080/h2-console`  
-JDBC URL: `jdbc:h2:mem:paytabsbank` · User: `sa` · Password: (blank)
+- **H2 console (development only):** `http://localhost:8081/h2-console`
+- **JDBC URL:** `jdbc:h2:mem:paytabsbank` · User: `sa` · Password: (blank)
 
 The database is in memory and resets when the application restarts.
 
@@ -59,7 +76,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. Select Customer or Super Admin. The UI uses the demo credentials above and calls the Spring Boot REST API through the Vite development proxy.
+Open `http://localhost:5173`. Select Customer or Super Admin. The UI uses the demo credentials above and calls the Spring Boot REST API through the Vite development proxy at `http://localhost:8081`.
 
 ## API examples (PowerShell)
 
@@ -79,49 +96,93 @@ Successful withdrawal through System 1 (admin API access):
 
 ```powershell
 $body = @{ card_number='4123456789012345'; pin='1234'; amount=100; type='withdraw' } | ConvertTo-Json
-Invoke-RestMethod -Uri http://localhost:8080/transaction -Method Post -Headers $adminHeaders -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Uri http://localhost:8081/transaction -Method Post -Headers $adminHeaders -ContentType 'application/json' -Body $body
 ```
 
 Successful top-up through System 1 (admin API access):
 
 ```powershell
 $body = @{ card_number='4123456789012345'; pin='1234'; amount=250; type='topup' } | ConvertTo-Json
-Invoke-RestMethod -Uri http://localhost:8080/transaction -Method Post -Headers $adminHeaders -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Uri http://localhost:8081/transaction -Method Post -Headers $adminHeaders -ContentType 'application/json' -Body $body
 ```
 
 Unsupported card range (must be declined by System 1 with code `62`):
 
 ```powershell
 $body = @{ card_number='5123456789012345'; pin='1234'; amount=10; type='withdraw' } | ConvertTo-Json
-Invoke-RestMethod -Uri http://localhost:8080/transaction -Method Post -Headers $adminHeaders -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Uri http://localhost:8081/transaction -Method Post -Headers $adminHeaders -ContentType 'application/json' -Body $body
 ```
 
 Invalid PIN:
 
 ```powershell
 $body = @{ card_number='4123456789012345'; pin='9999'; amount=10; type='withdraw' } | ConvertTo-Json
-Invoke-RestMethod -Uri http://localhost:8080/transaction -Method Post -Headers $adminHeaders -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Uri http://localhost:8081/transaction -Method Post -Headers $adminHeaders -ContentType 'application/json' -Body $body
 ```
 
 Direct System 2 endpoint (admin-only):
 
 ```powershell
 $body = @{ card_number='4123456789012345'; pin='1234'; amount=10; type='topup' } | ConvertTo-Json
-Invoke-RestMethod -Uri http://localhost:8080/process -Method Post -Headers $adminHeaders -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Uri http://localhost:8081/process -Method Post -Headers $adminHeaders -ContentType 'application/json' -Body $body
 ```
 
 Admin transaction monitoring:
 
 ```powershell
-Invoke-RestMethod -Uri http://localhost:8080/api/admin/transactions -Headers $adminHeaders
+Invoke-RestMethod -Uri http://localhost:8081/api/admin/transactions -Headers $adminHeaders
 ```
 
 Customer dashboard and own-card top-up API:
 
 ```powershell
-Invoke-RestMethod -Uri http://localhost:8080/api/customer/dashboard -Headers $customerHeaders
+Invoke-RestMethod -Uri http://localhost:8081/api/customer/dashboard -Headers $customerHeaders
 $topUp = @{ amount=100; pin='1234' } | ConvertTo-Json
-Invoke-RestMethod -Uri http://localhost:8080/api/customer/topup -Method Post -Headers $customerHeaders -ContentType 'application/json' -Body $topUp
+Invoke-RestMethod -Uri http://localhost:8081/api/customer/topup -Method Post -Headers $customerHeaders -ContentType 'application/json' -Body $topUp
+```
+
+## API examples (cURL)
+
+Import `docs/PayTabs-Banking.postman_collection.json` into Postman for ready-to-run requests. The collection uses the local demo credentials and `http://localhost:8081` by default.
+
+Successful withdrawal:
+
+```bash
+curl -u 'admin:Admin@12345' -H 'Content-Type: application/json' \
+  -d '{"card_number":"4123456789012345","pin":"1234","amount":100,"type":"withdraw"}' \
+  http://localhost:8081/transaction
+```
+
+Successful top-up:
+
+```bash
+curl -u 'admin:Admin@12345' -H 'Content-Type: application/json' \
+  -d '{"card_number":"4123456789012345","pin":"1234","amount":250,"type":"topup"}' \
+  http://localhost:8081/transaction
+```
+
+Invalid PIN (expected response code `06`):
+
+```bash
+curl -u 'admin:Admin@12345' -H 'Content-Type: application/json' \
+  -d '{"card_number":"4123456789012345","pin":"9999","amount":10,"type":"withdraw"}' \
+  http://localhost:8081/transaction
+```
+
+Insufficient balance (expected response code `51`):
+
+```bash
+curl -u 'admin:Admin@12345' -H 'Content-Type: application/json' \
+  -d '{"card_number":"4123456789012345","pin":"1234","amount":999999,"type":"withdraw"}' \
+  http://localhost:8081/transaction
+```
+
+Unsupported card range (expected response code `62`):
+
+```bash
+curl -u 'admin:Admin@12345' -H 'Content-Type: application/json' \
+  -d '{"card_number":"5123456789012345","pin":"1234","amount":10,"type":"withdraw"}' \
+  http://localhost:8081/transaction
 ```
 
 ## Response codes
@@ -149,7 +210,7 @@ Business declines are returned as JSON with `success: false` and persisted as `D
 - [ ] Customer sees only their own balance/history and can top up
 - [ ] Invalid amount and invalid transaction type are rejected
 
-Unit tests cover SHA-256 PIN hashing and gateway card-range routing. Run `.\mvnw.cmd clean test` from the backend directory, then run the API/UI checklist for end-to-end verification.
+Automated tests cover application startup, AES-GCM card encryption/decryption, HMAC fingerprints, successful withdrawal/top-up, invalid card, invalid PIN, insufficient balance, unsupported card range, gateway type validation, Admin visibility, and Customer isolation/top-up. Run `.\mvnw.cmd clean test` from the backend directory.
 
 ## POC limitations
 

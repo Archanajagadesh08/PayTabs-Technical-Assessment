@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TransactionRepository extends JpaRepository<BankTransaction, Long> {
     List<BankTransaction> findAllByOrderByCreatedAtDesc();
-    List<BankTransaction> findByCardNumberOrderByCreatedAtDesc(String cardNumber);
+    List<BankTransaction> findByCardFingerprintOrderByCreatedAtDesc(String cardFingerprint);
 }
