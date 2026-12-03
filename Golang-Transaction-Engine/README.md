@@ -1,4 +1,4 @@
-
+﻿
 # PayTabs - Transaction Processing Engine
 
 ## 1. Project Overview
@@ -20,16 +20,15 @@ The application simulates a payment switch authorization system that processes c
 
 ```text
 Golang-Transaction-Engine/
-├── main.go
-├── go.mod
-├── README.md
-├── handlers/
-├── models/
-├── services/
-├── storage/
-└── postman/
+|-- main.go
+|-- go.mod
+|-- README.md
+|-- handlers/
+|-- models/
+|-- services/
+|-- storage/
+`-- postman/
 ```
-
 ## 4. Features
 
 - In-memory card storage.
@@ -78,8 +77,6 @@ go version
 git clone https://github.com/Archanajagadesh08/PayTabs-Technical-Assessment.git
 cd PayTabs-Technical-Assessment/Golang-Transaction-Engine
 ```
-
-Navigate into the project:
 
 
 ### Initialize dependencies
