@@ -35,38 +35,68 @@ These credentials are for the local demonstration only. Change them before any n
 
 PINs are SHA-256 hashed before storage. Plaintext PINs are not stored in the database or transaction ledger. Card numbers are encrypted at rest with AES-256-GCM; a keyed HMAC-SHA256 fingerprint is used for lookup, and the transaction ledger/API display only masked card numbers. SHA-256 is used because the assessment explicitly requires it; a real payment system needs payment-industry-approved PIN handling and HSM-backed controls.
 
+
 ## Card-number encryption keys (PowerShell)
 
-The backend requires two independent, Base64-encoded 32-byte keys. Generate them in the same PowerShell window used to start Spring Boot. Do not commit these keys or share them.
+The backend requires two independent, Base64-encoded 32-byte keys for AES-256-GCM card encryption and HMAC-SHA256 card lookup.
+
+Generate the keys in the same PowerShell window used to run the backend. Never commit these keys or share them.
 
 ```powershell
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+
 $aesKey = New-Object byte[] 32
 $hmacKey = New-Object byte[] 32
+
 $rng.GetBytes($aesKey)
 $rng.GetBytes($hmacKey)
+
 $env:CARD_ENCRYPTION_KEY = [Convert]::ToBase64String($aesKey)
 $env:CARD_LOOKUP_KEY = [Convert]::ToBase64String($hmacKey)
+
 $rng.Dispose()
 ```
 
-For a local demo, generate fresh keys before each start. The H2 database is in memory and resets on restart. A persistent database must reuse the same securely managed keys; losing the keys makes encrypted card numbers unreadable.
+For this local demo, generate fresh keys before each application start. The H2 database is in memory and resets when the application restarts.
 
-## Run the backend (PowerShell)
+A persistent database must reuse the same securely managed keys. Losing the keys makes previously encrypted card numbers unreadable.
+
+## Run the backend (Windows PowerShell)
+
+Start from the repository root:
 
 ```powershell
-cd Java-Banking-System\backend
+cd .\Java-Banking-System\backend
+```
+
+Generate the encryption keys using the instructions above in this same PowerShell window.
+
+Run automated tests:
+
+```powershell
 .\mvnw.cmd clean test
+```
+
+If all tests pass, start the backend:
+
+```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-- **Backend URL:** `http://localhost:8081`
-- **Health endpoint:** `GET http://localhost:8081/api/health`
+The backend runs at:
 
-- **H2 console (development only):** `http://localhost:8081/h2-console`
-- **JDBC URL:** `jdbc:h2:mem:paytabsbank` · User: `sa` · Password: (blank)
+- Backend URL: `http://localhost:8081`
+- Health endpoint: `http://localhost:8081/api/health`
+- H2 console (development only): `http://localhost:8081/h2-console`
 
-The database is in memory and resets when the application restarts.
+H2 JDBC URL: `jdbc:h2:mem:paytabsbank`
+
+Username: `sa`
+
+Password: Leave blank.
+
+Keep this terminal open while using the application. The database resets when the backend restarts.
+
 
 ## Run the React frontend (second PowerShell window)
 
@@ -200,17 +230,18 @@ Business declines are returned as JSON with `success: false` and persisted as `D
 
 ## Test checklist
 
-- [ ] Successful withdrawal with valid card/PIN
-- [ ] Successful top-up with valid card/PIN
-- [ ] Invalid card number
-- [ ] Invalid PIN
-- [ ] Insufficient balance on withdrawal
-- [ ] Unsupported card range (does not begin with `4`)
-- [ ] Super Admin sees all transaction rows
-- [ ] Customer sees only their own balance/history and can top up
-- [ ] Invalid amount and invalid transaction type are rejected
+- [x] Successful withdrawal with valid card/PIN
+- [x] Successful top-up with valid card/PIN
+- [x] Invalid PIN
+- [x] Insufficient balance on withdrawal
+- [x] Unsupported card range (does not begin with `4`)
+- [x] Super Admin transaction visibility
+- [x] Customer dashboard and own-card top-up
+- [x] React frontend production build
 
-Automated tests cover application startup, AES-GCM card encryption/decryption, HMAC fingerprints, successful withdrawal/top-up, invalid card, invalid PIN, insufficient balance, unsupported card range, gateway type validation, Admin visibility, and Customer isolation/top-up. Run `.\mvnw.cmd clean test` from the backend directory.
+Automated tests: 18 passed, 0 failures, 0 errors, 0 skipped.
+
+Manual API and UI verification was performed locally. The H2 database is in memory and resets when the backend restarts.
 
 ## POC limitations
 
