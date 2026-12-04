@@ -1,3 +1,4 @@
+
 package com.paytabs.backend;
 
 import jakarta.persistence.Column;
@@ -7,6 +8,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
 
+// Represents a bank card and its account details in the database.
 @Entity
 @Table(name = "bank_cards")
 public class Card {
@@ -26,15 +28,19 @@ public class Card {
     @Column(name = "pin_hash", nullable = false, length = 64)
     private String pinHash;
 
+    // BigDecimal provides precise decimal arithmetic for account balances.
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal balance;
 
+    // Indicates whether the card is active or blocked.
     @Column(nullable = false, length = 16)
     private String status;
 
+    // Enables optimistic locking to detect conflicting concurrent updates.
     @Version
     private Long version;
 
+    // Required by JPA when loading card records from the database.
     protected Card() {}
 
     public Card(String cardFingerprint, String encryptedCardNumber, String cardHolder,

@@ -1,9 +1,10 @@
+
 #!/bin/bash
 
 set -u
 
 echo "======================================"
-echo "       SERVER HEALTH REPORT"
+echo "          SERVER HEALTH REPORT"
 echo "======================================"
 
 echo "Hostname       : $(hostname)"
@@ -29,6 +30,7 @@ cpu_usage=$(awk -v t1="$total1" -v t2="$total2" \
         else print "N/A"
     }')
 
+# Calculate memory usage
 memory_usage=$(awk '
     /MemTotal:/ {total=$2}
     /MemAvailable:/ {available=$2}
@@ -38,6 +40,7 @@ memory_usage=$(awk '
         else print "N/A"
     }' /proc/meminfo)
 
+# Calculate disk usage
 disk_usage=$(df -P / | awk 'NR==2 {print $5}')
 
 echo "CPU Usage      : $cpu_usage"
@@ -46,18 +49,27 @@ echo "Disk Usage     : $disk_usage"
 
 echo
 echo "--------------------------------------"
-echo "SERVICE STATUS"
+echo "SERVICES"
 echo "--------------------------------------"
 
-nginx_status=$(systemctl is-active nginx 2>/dev/null || true)
-echo "Nginx          : ${nginx_status:-unknown}"
+# Convert systemd service status into Running/Stopped
+nginx_state=$(systemctl is-active nginx 2>/dev/null || true)
+
+if [[ "$nginx_state" == "active" ]]; then
+    nginx_status="Running"
+else
+    nginx_status="Stopped"
+fi
+
+echo "Nginx          : $nginx_status"
 
 echo
 echo "--------------------------------------"
 echo "TOP 5 MEMORY CONSUMING PROCESSES"
 echo "--------------------------------------"
 
-ps -eo pid,comm,%mem,%cpu --sort=-%mem | head -n 6
+# Display only the top five process names
+ps -eo comm= --sort=-%mem | head -n 5
 
 echo
 echo "======================================"
