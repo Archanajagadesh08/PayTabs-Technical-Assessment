@@ -61,17 +61,38 @@ For this local demo, generate fresh keys before each application start. The H2 d
 
 A persistent database must reuse the same securely managed keys. Losing the keys makes previously encrypted card numbers unreadable.
 
-## Run the backend (Windows PowerShell)
 
-Start from the repository root:
+### Card-number encryption keys (Linux / macOS)
+
+Generate two independent Base64-encoded 32-byte keys in the same terminal session used to run the backend.
+
+```bash
+export CARD_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+export CARD_LOOKUP_KEY="$(openssl rand -base64 32)"
+```
+
+Verify that both environment variables are set without displaying their values:
+
+```bash
+test -n "$CARD_ENCRYPTION_KEY" && echo "Encryption key configured"
+test -n "$CARD_LOOKUP_KEY" && echo "Lookup key configured"
+```
+
+Generate the keys and run the backend commands in the same terminal session. The environment variables are session-specific and will not automatically carry over to a new terminal.
+Never commit, print, or share these keys. For this in-memory H2 demo, generate fresh keys before each application start. A persistent database must reuse the original securely managed keys.
+
+
+### Run the backend (Windows PowerShell)
+
+Run these commands from the repository root, after generating the encryption keys:
+
+Navigate to the backend directory:
 
 ```powershell
 cd .\Java-Banking-System\backend
 ```
 
-Generate the encryption keys using the instructions above in this same PowerShell window.
-
-Run automated tests:
+Run the automated tests:
 
 ```powershell
 .\mvnw.cmd clean test
@@ -83,19 +104,31 @@ If all tests pass, start the backend:
 .\mvnw.cmd spring-boot:run
 ```
 
-The backend runs at:
+The backend will be available at `http://localhost:8081`.
 
-- Backend URL: `http://localhost:8081`
-- Health endpoint: `http://localhost:8081/api/health`
-- H2 console (development only): `http://localhost:8081/h2-console`
+### Run the backend (Linux / macOS)
 
-H2 JDBC URL: `jdbc:h2:mem:paytabsbank`
+Run these commands from the repository root after generating the encryption keys. Keep the same terminal session open so the backend can access the environment variables.
 
-Username: `sa`
+Navigate to the backend directory:
 
-Password: Leave blank.
+```bash
+cd Java-Banking-System/backend
+```
 
-Keep this terminal open while using the application. The database resets when the backend restarts.
+Run the automated tests:
+
+```bash
+./mvnw clean test
+```
+
+If all tests pass, start the backend:
+
+```bash
+./mvnw spring-boot:run
+```
+
+The backend will be available at `http://localhost:8081`.
 
 
 ## Run the React frontend (second PowerShell window)

@@ -282,4 +282,4 @@ curl -I http://localhost:8080
 - The firewall allows inbound TCP ports 22, 80 and 443. HTTPS/TLS is not configured in this lab.
 - Node Exporter was validated locally; Prometheus and Grafana dashboards are optional bonus work and were not installed.
 - The environment uses Ubuntu under WSL 2, with Docker Desktop integration.
-- IP addresses and service states can change between sessions.git status --short
+- IP addresses and service states can change between sessions.

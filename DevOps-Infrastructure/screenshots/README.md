@@ -14,7 +14,7 @@ The following screenshots document the implementation and validation of the PayT
 | 08-node-exporter-cpu.png | CPU metrics from Node Exporter |
 | 09-healthcheck-report.png | Automated server health-check output |
 | 10-node-exporter-service.png | Node Exporter service status showing it is active and running |
-
+| ufw-firewall-rules.png | UFW firewall status and allowed inbound ports |
 **Environment:** Ubuntu 24.04.5 LTS on WSL 2, using Docker Desktop WSL integration.
 
 These screenshots provide evidence of the lab setup and its validation.
