@@ -1,3 +1,4 @@
+
 package com.paytabs.backend;
 
 import jakarta.persistence.Column;
@@ -9,6 +10,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+// Maps each approved or declined banking transaction to the database ledger.
 @Entity
 @Table(name = "bank_transactions")
 public class BankTransaction {
@@ -16,6 +18,7 @@ public class BankTransaction {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Unique reference used to identify and track each transaction.
     @Column(name = "transaction_id", nullable = false, unique = true, length = 40)
     private String transactionId;
 
@@ -30,21 +33,26 @@ public class BankTransaction {
     @Column(name = "transaction_type", nullable = false, length = 20)
     private String type;
 
+    // BigDecimal avoids floating-point precision issues in monetary values.
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
+    // Stores whether the transaction was approved or declined.
     @Column(nullable = false, length = 16)
     private String status;
 
+    // Retains the processing result code for transaction auditing.
     @Column(name = "response_code", nullable = false, length = 8)
     private String responseCode;
 
     @Column(nullable = false, length = 180)
     private String message;
 
+    // Records when the transaction was processed.
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    // Required by JPA when loading entity objects from the database.
     protected BankTransaction() {}
 
     public BankTransaction(String transactionId, String cardFingerprint, String maskedCardNumber,

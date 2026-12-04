@@ -13,6 +13,7 @@ The following screenshots document the implementation and validation of the PayT
 | 07-docker-deployment.png | Docker Nginx container, port mapping and restart policy |
 | 08-node-exporter-cpu.png | CPU metrics from Node Exporter |
 | 09-healthcheck-report.png | Automated server health-check output |
+| 10-node-exporter-service.png | Node Exporter service status showing it is active and running |
 
 **Environment:** Ubuntu 24.04.5 LTS on WSL 2, using Docker Desktop WSL integration.
 

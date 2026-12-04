@@ -1,3 +1,4 @@
+
 package com.paytabs.backend;
 
 import java.nio.ByteBuffer;
@@ -38,6 +39,7 @@ public final class CardNumberCrypto {
     public String encrypt(String cardNumber) {
         requireCardNumber(cardNumber);
         try {
+            // Generate a unique nonce for each encryption operation.
             byte[] nonce = new byte[GCM_NONCE_BYTES];
             secureRandom.nextBytes(nonce);
 
@@ -45,6 +47,7 @@ public final class CardNumberCrypto {
             cipher.init(Cipher.ENCRYPT_MODE, encryptionKey, new GCMParameterSpec(GCM_TAG_BITS, nonce));
             byte[] ciphertext = cipher.doFinal(cardNumber.getBytes(StandardCharsets.UTF_8));
 
+            // Store the nonce with the ciphertext so it can be recovered during decryption.
             ByteBuffer payload = ByteBuffer.allocate(nonce.length + ciphertext.length);
             payload.put(nonce);
             payload.put(ciphertext);
@@ -71,6 +74,7 @@ public final class CardNumberCrypto {
             byte[] ciphertext = new byte[buffer.remaining()];
             buffer.get(ciphertext);
 
+            // AES-GCM verifies the authentication tag before returning the plaintext.
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, encryptionKey, new GCMParameterSpec(GCM_TAG_BITS, nonce));
             return new String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8);
@@ -83,6 +87,7 @@ public final class CardNumberCrypto {
     public String fingerprint(String cardNumber) {
         requireCardNumber(cardNumber);
         try {
+            // HMAC provides a consistent lookup value without exposing the original card number.
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(lookupKey);
             return HexFormat.of().formatHex(mac.doFinal(cardNumber.getBytes(StandardCharsets.UTF_8)));
@@ -100,6 +105,8 @@ public final class CardNumberCrypto {
         String lastFour = normalized.length() <= 4
                 ? normalized
                 : normalized.substring(normalized.length() - 4);
+
+        // Only the last four digits are exposed in API and ledger responses.
         return "**** **** **** " + lastFour;
     }
 
@@ -109,6 +116,8 @@ public final class CardNumberCrypto {
         }
         try {
             byte[] keyBytes = Base64.getDecoder().decode(base64Key);
+
+            // Both encryption and lookup keys must contain exactly 256 bits.
             if (keyBytes.length != AES_KEY_BYTES) {
                 throw new IllegalStateException(variableName + " must decode to exactly 32 bytes");
             }
